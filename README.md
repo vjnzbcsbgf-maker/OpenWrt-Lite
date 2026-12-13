@@ -19,7 +19,8 @@ It keeps the upstream package ecosystem and makes services selectable as package
 - `profiles/full-lite.config`: conservative size/debug optimization fragment.
 - `configs/`: device-specific candidate OpenWrt `.config` files; see [device status](configs/README.md).
 - `scripts/build.sh`: clones upstream OpenWrt, applies a device config plus the Full Lite fragment, resolves dependencies and builds. It chooses a RAM-aware default job count and can reuse compiler outputs with ccache.
-- `.github/workflows/build.yml`: builds every committed device configuration and publishes a GitHub Release when a `v*` tag is pushed.
+- `scripts/test-qemu.sh`: boots the x86-64 combined-ext4 image in QEMU and checks for completed OpenWrt init.
+- `.github/workflows/build.yml`: builds every committed device configuration, runs the QEMU virtual-router smoke test, and publishes a GitHub Release when a `v*` tag is pushed.
 - `configs/x86_64_generic.config`: generic x86-64 PC/server/VM target; not a universal router image.
 
 ## Build locally
@@ -43,7 +44,7 @@ For a reproducible build, record the exact upstream commit used. The x86-64 gene
 
 Full Lite does not disable IPv6, Wi-Fi, LuCI, firewalling, DHCP/DNS, VLAN, QoS, VPN support or package management globally. These features can have device-specific package dependencies and remain available in feeds. The device config decides what is built into the image; additional packages can be installed later if flash and RAM permit.
 
-The optimization approach preserves selected packages and device functionality. It reduces build-host pressure with RAM-aware parallelism and accelerates repeat builds with optional ccache. The fragment disables optional kernel debug information (not runtime features). OpenWrt's target-specific compiler defaults, hardening, architecture tuning and linker settings are retained; we do not force unsafe global flags or strip drivers/services to chase a smaller image. Any runtime or image-size tuning must be measured per target against boot, RAM, throughput, latency and feature regression tests.
+The optimization approach preserves selected packages and device functionality. It reduces build-host pressure with RAM-aware parallelism and accelerates repeat builds with optional ccache. The fragment disables optional kernel debug information (not runtime features). OpenWrt's target-specific compiler defaults, hardening, architecture tuning and linker settings are retained; we do not force unsafe global flags or strip drivers/services to chase a smaller image. Any runtime or image-size tuning must be measured per target against boot, RAM, throughput, latency and feature regression tests. CI boots the generic x86-64 image in QEMU as a smoke test; this does not emulate router-specific SoCs, flash chips, switch silicon, radio calibration or Wi-Fi RF behavior, which still require hardware testing.
 
 `ccache` is enabled automatically when installed; set `USE_CCACHE=0` to disable it or `USE_CCACHE=1` to require it. Set `JOBS=N` to override the RAM-aware parallelism calculation. CI caches compiler outputs between runs and records the exact upstream source commit in build metadata.
 
