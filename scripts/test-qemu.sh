@@ -36,7 +36,7 @@ QEMU_STATUS=$?
 set -e
 
 cat "$TMP/serial.log" || true
-if grep -Eqi 'procd: - init complete -|init: - preinit -' "$TMP/serial.log"; then
+if grep -Eqi 'procd: - init complete -' "$TMP/serial.log"; then
   echo "QEMU_SMOKE_TEST=PASS (OpenWrt reached init/preinit)"
   exit 0
 fi
