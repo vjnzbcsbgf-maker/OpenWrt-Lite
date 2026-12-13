@@ -59,8 +59,8 @@ jobs:
                   out.extend([
                       "  &&  git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \\",
                       "  &&  cd openwrt-19.07-tl-wr840n-v6.x \\",
-                      "  &&  git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa \",
-                      "  &&  sed -i 's/^  IMAGES := sysupgrade.bin tftp-recovery.bin$/  IMAGES := sysupgrade.bin factory.bin tftp-recovery.bin/' target/linux/ramips/image/mt76x8.mk \",
+                      "  &&  git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa \\",
+                      "  &&  sed -i 's/^  IMAGES := sysupgrade.bin tftp-recovery.bin$/  IMAGES := sysupgrade.bin factory.bin tftp-recovery.bin/' target/linux/ramips/image/mt76x8.mk \\",
                   ])
                   clone_rewritten = True
               elif clone_rewritten and stripped == '&&  cd openwrt-19.07-tl-wr840n-v6.x \\':
