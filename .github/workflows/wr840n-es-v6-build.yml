@@ -34,7 +34,7 @@ jobs:
           p = Path('Dockerfile')
           raw = p.read_text()
           # Some legacy builder revisions store Dockerfile newlines as literal \\n sequences.
-          if '\\n' in raw and '\n' not in raw:
+          if raw.count('\n') <= 1 and '\\n' in raw:
               raw = raw.replace('\\n', '\n').replace('\\t', '\t')
           lines = raw.splitlines()
           # Remove upstream pseudo-comments and empty Docker continuation lines.
