@@ -19,7 +19,8 @@ It keeps the upstream package ecosystem and makes services selectable as package
 - `profiles/full-lite.config`: conservative size/debug optimization fragment.
 - `configs/`: device-specific OpenWrt `.config` files (add only configs for hardware you can validate).
 - `scripts/build.sh`: clones upstream OpenWrt, applies a device config plus the Full Lite fragment, resolves dependencies and builds.
-- `.github/workflows/build.yml`: manually triggered build workflow.
+- `.github/workflows/build.yml`: builds every committed device configuration and publishes a GitHub Release when a `v*` tag is pushed.
+- `configs/x86_64_generic.config`: generic x86-64 PC/server/VM target; not a universal router image.
 
 ## Build locally
 
@@ -34,9 +35,9 @@ cd OpenWrt-Lite
 DEVICE_CONFIG=configs/<device>.config bash ./scripts/build.sh
 ```
 
-The build output is placed in `openwrt/bin/`.
+The build output is placed in `openwrt/bin/`. GitHub Actions discovers every `configs/*.config` file and builds each separately. Push a version tag such as `v0.1.0` to build all configured targets and publish the artifacts and SHA-256 checksums as a GitHub Release. Manual runs build and retain artifacts but do not publish a release.
 
-For a reproducible build, record the exact upstream commit used. Do not use a generic configuration for an unknown router: target, subtarget, device profile, flash layout and radio drivers must match the hardware exactly.
+For a reproducible build, record the exact upstream commit used. The x86-64 generic image is for generic PCs, servers and virtual machines only. It is not compatible with all routers. Every router needs its own validated configuration: target, subtarget, device profile, flash layout and radio drivers must match the hardware exactly.
 
 ## Optimization policy
 
