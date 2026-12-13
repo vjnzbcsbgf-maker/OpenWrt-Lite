@@ -1,12 +1,15 @@
 {
   "device": "TP-Link TL-WR850N",
   "hardware_revision": "v3",
-  "status": "blocked_not_buildable",
+  "status": "research_required_no_current_upstream_profile",
   "build": false,
-  "reason": "The v3 variant is reported with 4 MiB flash and 32 MiB RAM. Current OpenWrt minimum guidance is 8 MiB flash and 64 MiB RAM; the v3 is not an upstream-supported device profile.",
+  "reason": "OpenWrt 25.12 source contains an exact TL-WR850N v2 profile (8 MiB flash / 64 MiB RAM) but no v3 profile. Independent hardware records report v3 uses MT7628 family, 4 MiB SPI NOR and 32 MiB RAM. A community report mentions an old OpenWrt 19.07 build used as an access point, but this is not current upstream support and is not sufficient to derive safe partitioning, image headers, MAC/EEPROM offsets or recovery behavior.",
   "target": "ramips/mt76x8",
   "related_supported_variants": [
     "TL-WR850N v2 is a different hardware revision and must not be flashed onto v3."
   ],
-  "policy": "Do not create, publish, or flash an image for this revision unless upstream adds an exact supported profile and hardware resources are confirmed."
+  "policy": "Do not reuse the v2 profile or publish a flashable image. A source port requires verified board photos/markings, original firmware dump, flash partition map, factory calibration offsets, TP-Link image header/HWID rules and boot/recovery behavior. Any resulting 4/32 build must be treated as legacy/experimental and feature-limited; current OpenWrt general minimum guidance exceeds these resources.",
+  "soc": "MediaTek MT7628N/MT7628NN (reported; confirm on board)",
+  "flash": "4 MiB SPI NOR Winbond W25Q32JVSIQ (reported)",
+  "ram": "32 MiB SDRAM (reported)"
 }
