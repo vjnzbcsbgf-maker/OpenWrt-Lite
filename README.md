@@ -4,7 +4,7 @@
 
 It keeps the upstream package ecosystem and makes services selectable as packages. The default profile preserves the normal management and networking stack; optional services remain installable instead of being permanently deleted.
 
-> **Project status:** early development. No firmware images are published or claimed to be tested yet. Always use a device-specific configuration and verify image compatibility before flashing.
+> **Project status:** early development. Candidate build profiles are present, but no OpenWrt-Lite image has yet been built and validated on physical hardware. Always verify exact device revision and image compatibility before flashing.
 
 ## Design goals
 
@@ -17,7 +17,7 @@ It keeps the upstream package ecosystem and makes services selectable as package
 ## Repository layout
 
 - `profiles/full-lite.config`: conservative size/debug optimization fragment.
-- `configs/`: device-specific OpenWrt `.config` files (add only configs for hardware you can validate).
+- `configs/`: device-specific candidate OpenWrt `.config` files; see [device status](configs/README.md).
 - `scripts/build.sh`: clones upstream OpenWrt, applies a device config plus the Full Lite fragment, resolves dependencies and builds.
 - `.github/workflows/build.yml`: builds every committed device configuration and publishes a GitHub Release when a `v*` tag is pushed.
 - `configs/x86_64_generic.config`: generic x86-64 PC/server/VM target; not a universal router image.
