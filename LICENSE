@@ -1,0 +1,9 @@
+SPDX-License-Identifier: GPL-2.0-or-later
+
+This repository's original scripts and configuration fragments are licensed
+under the GNU General Public License, version 2 or (at your option) any later
+version.
+
+The OpenWrt source tree and third-party packages are separate works and retain
+their own copyright notices and licenses. See https://github.com/openwrt/openwrt
+and the license files shipped with each component.
