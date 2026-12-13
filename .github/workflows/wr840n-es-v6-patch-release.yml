@@ -1,18 +1,21 @@
-name: Retired WR840N ES V6.20 header-only patch
+name: WR840N ES V6.20 OEM-layout GUI candidate
 
 on:
   workflow_dispatch:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 jobs:
-  explain-header-only-limit:
+  repack-oem-layout:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - name: Download historical source artifact for audit only
+      - name: Checkout repository scripts
+        uses: actions/checkout@v4
+
+      - name: Download successful OpenWrt factory artifact
         uses: actions/download-artifact@v4
         with:
           name: mrxz-wr840n-es-v6-20-candidate
@@ -21,44 +24,55 @@ jobs:
           run-id: 49163049002
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify that header-only patching is intentionally stopped
+      - name: Download official TP-Link V6.20 OEM image
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --connect-timeout 20 --max-time 120 \
+            -o /tmp/tplink-v620.zip \
+            'https://static.tp-link.com/upload/firmware/2024/202404/20240428/TL-WR840N%28EU%29_V6.20_231120.zip'
+          mkdir -p oem
+          unzip -j /tmp/tplink-v620.zip '*.bin' -d oem
+          OEM="$(find oem -type f -name '*.bin' -print -quit)"
+          test -n "$OEM"
+          echo "OEM image: $OEM"
+
+      - name: Repack payload into OEM V6.20 layout
         run: |
           set -euo pipefail
           SOURCE="$(find input -type f -name '*squashfs-factory.bin' -print -quit)"
+          OEM="$(find oem -type f -name '*.bin' -print -quit)"
           test -n "$SOURCE"
-          python3 - "$SOURCE" <<'PY'
-          import struct, sys
-          from pathlib import Path
-          p = Path(sys.argv[1])
-          d = p.read_bytes()
-          fields = {
-              'file_size': len(d),
-              'hwid': struct.unpack_from('>I', d, 0x34)[0],
-              'hwrev': struct.unpack_from('>I', d, 0x38)[0],
-              'hwrevadd': struct.unpack_from('>I', d, 0x3c)[0],
-              'kernel_ofs': struct.unpack_from('>I', d, 0x74)[0],
-              'kernel_len': struct.unpack_from('>I', d, 0x78)[0],
-              'rootfs_ofs': struct.unpack_from('>I', d, 0x7c)[0],
-              'rootfs_len': struct.unpack_from('>I', d, 0x80)[0],
-              'boot_len': struct.unpack_from('>I', d, 0x88)[0],
-          }
-          print(fields)
-          print('No release created: OEM V6.20 uses a different payload layout; changing fields or MD5 does not move kernel/rootfs data.')
-          PY
+          test -n "$OEM"
+          mkdir -p output
+          python3 scripts/repack-wr840n-oem-gui.py "$SOURCE" "$OEM" \
+            output/openwrt-ramips-mt76x8-tl-wr840n-v6.2-squashfs-factory-gui-oem-layout.bin | tee output/REPACK-INFO.txt
+          sha256sum output/*.bin | tee output/SHA256SUMS
+          cat > output/BUILD-INFO.txt <<'INFO'
+This is an experimental OEM-layout GUI candidate.
+The existing OpenWrt payload from run 49163049002 was not recompiled.
+The payload was shifted from kernel offset 0x200 to OEM offset 0x10400.
+The official TP-Link V6.20 bootloader region and OEM header template were retained.
+HWID=0x08400006; HWREV=0x1; HWREVADD=0x7; header version=3.
+The image has not been physically tested on a TL-WR840N(ES) V6.20 unit.
+Do not flash if the OEM panel rejects it; use TFTP recovery as the fallback.
+INFO
 
-      - name: Upload audit note
-        run: |
-          mkdir -p audit
-          printf '%s\n' \
-            'No release was created.' \
-            'The historical candidate is not validated for the OEM GUI.' \
-            'See docs/hardware/tplink-tl-wr840n-es-v6.20-header-only-findings.md in the repository.' \
-            'Use the documented TFTP/recovery path instead.' > audit/README.txt
-
-      - name: Publish audit artifact
+      - name: Upload GUI candidate artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wr840n-es-v6-20-header-only-audit
-          path: audit/
+          name: wr840n-es-v6-20-factory-gui-oem-layout
+          path: output/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Replace candidate Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release delete wr840n-es-v6.20-gui-oem-layout --repo "$GITHUB_REPOSITORY" --yes || true
+          gh release create wr840n-es-v6.20-gui-oem-layout output/*.bin output/SHA256SUMS output/BUILD-INFO.txt output/REPACK-INFO.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title 'TL-WR840N ES V6.20 OEM-layout GUI candidate' \
+            --notes 'Experimental candidate repacked into the official V6.20 OEM layout. It preserves the official bootloader region, moves the existing OpenWrt payload to the OEM kernel offset, sets HWREVADD=0x7, and recalculates md5sum1. Not physically tested; stop if the OEM panel rejects it.' \
+            --target "$GITHUB_SHA"
