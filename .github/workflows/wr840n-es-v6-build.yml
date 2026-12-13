@@ -37,9 +37,9 @@ jobs:
           if '\\n' in raw and '\n' not in raw:
               raw = raw.replace('\\n', '\n').replace('\\t', '\t')
           lines = raw.splitlines()
-          # The upstream Dockerfile uses backtick-wrapped pseudo-comments inside RUN.
-          # They execute as shell command substitutions and break the image build; remove them.
+          # Remove upstream pseudo-comments and empty Docker continuation lines.
           lines = [line for line in lines if not line.strip().startswith('`')]
+          lines = [line for line in lines if line.strip() != '\\']
           out = []
           snapshot_added = False
           for line in lines:
@@ -55,7 +55,14 @@ jobs:
                   out.append(line)
           if not snapshot_added:
               raise SystemExit('could not locate the exact apt update line in legacy Dockerfile')
-          p.write_text('\n'.join(out) + '\n')
+          # Remove the dangling continuation from the final RUN instruction.
+          for index in range(len(out) - 1, -1, -1):
+              if out[index].strip() and not out[index].lstrip().startswith('#'):
+                  out[index] = out[index].rstrip()
+                  if out[index].endswith('\\'):
+                      out[index] = out[index][:-1].rstrip()
+                  break
+          p.write_text('\\n'.join(out) + '\\n')
           PY
           sed -i 's#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \&\& cd openwrt-19.07-tl-wr840n-v6.x \&\& git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa#' Dockerfile
           # Add PPPoE support while retaining the upstream 4MB v6.2 profile.
