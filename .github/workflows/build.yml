@@ -78,7 +78,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event_name == 'push' && github.ref_name || 'manual' }}-${{ strategy.job-index }}-${{ matrix.config }}
+          name: firmware-${{ strategy.job-index }}
           path: release-artifacts/
           if-no-files-found: error
           retention-days: 14
