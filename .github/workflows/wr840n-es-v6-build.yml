@@ -31,14 +31,20 @@ jobs:
           # This avoids mirror/index skew (404s) during legacy toolchain dependency installation.
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path('Dockerfile')
           s = p.read_text()
-          s = s.replace('  &&  apt update \\\n', "  &&  printf '%s\\n' 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20240311T000000Z bullseye main' 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20240311T000000Z bullseye-security main' 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20240311T000000Z bullseye-updates main' > /etc/apt/sources.list \\\n  &&  apt-get -o Acquire::Check-Valid-Until=false update \\\n")
+          # Snapshot archive has no trusted CA bundle in this legacy base image;
+          # use Debian's HTTP snapshot endpoint and pin package metadata by timestamp.
+          s = s.replace('https://snapshot.debian.org/', 'http://snapshot.debian.org/')
+          s = re.sub(r'^\\s*&&\\s+apt upgrade -y \\\\\n', '', s, flags=re.M)
           s = s.replace('apt install -y', 'apt-get install -y --no-install-recommends')
           s = s.replace('apt autopurge -y', 'apt-get autoremove -y')
           p.write_text(s)
-          if 'snapshot.debian.org/archive/debian/20240311T000000Z' not in s:
+          if 'http://snapshot.debian.org/archive/debian/20240311T000000Z' not in s:
               raise SystemExit('Debian snapshot pin was not applied')
+          if re.search(r'apt upgrade -y', s):
+              raise SystemExit('legacy apt upgrade step was not removed')
           PY
           sed -i 's#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \&\& cd openwrt-19.07-tl-wr840n-v6.x \&\& git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa#' Dockerfile
           # Add PPPoE support while retaining the upstream 4MB v6.2 profile.
