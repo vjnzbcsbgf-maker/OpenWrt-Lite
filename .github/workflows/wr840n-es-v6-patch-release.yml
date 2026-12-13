@@ -2,6 +2,10 @@ name: WR840N ES V6.20 OEM-layout GUI candidate
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/wr840n-es-v6-patch-release.yml"
+      - "scripts/repack-wr840n-oem-gui.py"
 
 permissions:
   actions: read
