@@ -21,12 +21,12 @@ tar -xzf "$WORK/source.tar.gz" -C "$WORK"
   du -h "$WORK/source.tar.gz"
   echo
   echo "Likely build and board metadata files:"
-  find "$WORK" -type f \( -iname 'Makefile' -o -iname '*.mk' -o -iname '*config*' -o -iname '*partition*' -o -iname '*board*' \) | head -n 250
+  find "$WORK" -type f \( -iname 'Makefile' -o -iname '*.mk' -o -iname '*config*' -o -iname '*partition*' -o -iname '*board*' \) | sed -n '1,250p'
   echo
   echo "Hardware/source identifiers (first 600 matches):"
   grep -RInaE 'WR840N|MT7628|MT7620|QCA9533|MTK|MediaTek|flash|partition|0x0840|V6\.20|V6\.2|4MB|8MB|16MB|32MB|64MB' "$WORK" \
     --exclude='*.o' --exclude='*.a' --exclude='*.so' --exclude='*.bin' --exclude='*.img' \
-    2>/dev/null | head -n 600 || true
+    2>/dev/null | sed -n '1,600p' || true
 } > "$OUT/hardware-audit.txt"
 
 echo "GPL source downloaded and archive integrity verified."
