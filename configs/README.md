@@ -14,7 +14,7 @@ The workflow builds every `configs/*.config` file independently. These are **can
 
 ## Requested device: TP-Link TL-WR850N v3
 
-**Not included.** The v3 hardware is reported as a 4 MB flash / 32 MB RAM variant, and the OpenWrt device notes explicitly state that this revision cannot be supported. It is not interchangeable with the v1/v2 images. We will not produce or publish a misleading image for it.
+**Included in the device compatibility matrix, but deliberately excluded from compilation.** The v3 hardware is reported as a 4 MB flash / 32 MB RAM variant. OpenWrt's current general guidance sets 8 MB flash and 64 MB RAM as minimum requirements, and the device notes report that the v3 revision cannot be supported. It is not interchangeable with v1/v2. Its machine-readable block record is `configs/unsupported/tplink_tl_wr850n_v3.json`. We will not produce or publish a misleading or unsafe image for it.
 
 ## Adding a device safely
 
