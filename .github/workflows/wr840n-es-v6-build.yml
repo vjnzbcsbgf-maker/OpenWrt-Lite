@@ -37,6 +37,9 @@ jobs:
           if '\\n' in raw and '\n' not in raw:
               raw = raw.replace('\\n', '\n').replace('\\t', '\t')
           lines = raw.splitlines()
+          # The upstream Dockerfile uses backtick-wrapped pseudo-comments inside RUN.
+          # They execute as shell command substitutions and break the image build; remove them.
+          lines = [line for line in lines if not line.strip().startswith('`')]
           out = []
           snapshot_added = False
           for line in lines:
