@@ -94,6 +94,37 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  qemu-smoke:
+    name: QEMU virtual router boot test
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout OpenWrt-Lite
+        uses: actions/checkout@v4
+
+      - name: Download firmware artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: firmware-artifacts
+          merge-multiple: true
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86
+
+      - name: Boot x86-64 image in QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="$(find firmware-artifacts -type f -name '*combined-ext4*.img*' -print -quit)"
+          if [[ -z "$IMAGE" ]]; then
+            echo "No x86-64 combined-ext4 disk image found. Ensure configs/x86_64_generic.config is included in this build." >&2
+            exit 1
+          fi
+          bash ./scripts/test-qemu.sh "$IMAGE"
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [discover, build]
