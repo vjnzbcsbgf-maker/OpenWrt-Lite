@@ -33,9 +33,9 @@ jobs:
           from pathlib import Path
           p = Path('Dockerfile')
           raw = p.read_text()
-          # Some legacy builder revisions store Dockerfile newlines as literal \\n sequences.
-          if raw.count('\n') <= 1 and '\\n' in raw:
-              raw = raw.replace('\\n', '\n').replace('\\t', '\t')
+          # This pinned legacy builder stores Dockerfile line breaks as literal backslash-n.
+          # Normalize unconditionally: the file also has a few real trailing lines.
+          raw = raw.replace('\\n', '\n').replace('\\t', '\t')
           lines = raw.splitlines()
           # Remove upstream pseudo-comments and empty Docker continuation lines.
           lines = [line for line in lines if not line.strip().startswith('`')]
