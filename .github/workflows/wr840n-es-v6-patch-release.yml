@@ -43,7 +43,9 @@ jobs:
               raise SystemExit(f'image exceeds 4 MiB: {len(data)} bytes')
           if len(data) < 0x94:
               raise SystemExit('image is too small for a TP-Link v2 header')
-          version = struct.unpack_from('>I', data, 0x00)[0]
+          # mktplinkfw2 stores this legacy version word little-endian; the
+          # remaining TP-Link header words below are network byte order.
+          version = struct.unpack_from('<I', data, 0x00)[0]
           hwid = struct.unpack_from('>I', data, 0x34)[0]
           hwrev = struct.unpack_from('>I', data, 0x38)[0]
           old_add = struct.unpack_from('>I', data, 0x3c)[0]
