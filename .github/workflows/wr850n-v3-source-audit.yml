@@ -1,0 +1,32 @@
+name: TL-WR850N V3 source audit
+
+on:
+  push:
+    branches:
+      - wr850n-v3-source-port
+    paths:
+      - "scripts/audit-wr850n-v3-source.sh"
+      - ".github/workflows/wr850n-v3-source-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-vendor-sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install inspection tools
+        run: sudo apt-get update && sudo apt-get install -y curl unzip file binutils
+      - name: Download and inspect official V3 GPL and stock firmware
+        run: bash scripts/audit-wr850n-v3-source.sh
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr850n-v3-source-audit
+          path: artifacts/wr850n-v3-source-audit/
+          if-no-files-found: warn
+          retention-days: 14
