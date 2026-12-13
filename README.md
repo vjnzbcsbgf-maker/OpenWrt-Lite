@@ -1,2 +1,55 @@
 # OpenWrt-Lite
-OpenWrt But Lighter.
+
+**Full Lite** is a downstream OpenWrt build project focused on reducing firmware footprint and idle resource use without deliberately removing OpenWrt functionality.
+
+It keeps the upstream package ecosystem and makes services selectable as packages. The default profile preserves the normal management and networking stack; optional services remain installable instead of being permanently deleted.
+
+> **Project status:** early development. No firmware images are published or claimed to be tested yet. Always use a device-specific configuration and verify image compatibility before flashing.
+
+## Design goals
+
+- Preserve LuCI, UCI, procd, ubus, netifd, firewall4/nftables, dnsmasq, odhcpd, Dropbear and standard package management when selected by the device configuration.
+- Keep Wi-Fi, VLAN, QoS/SQM, IPv6, VPN, routing and monitoring packages available through the upstream feeds.
+- Reduce image and runtime overhead through configuration-level optimization, not by removing drivers or core services blindly.
+- Support low-resource devices through device-specific configurations and optional package sets.
+- Track the OpenWrt **25.12** stable branch by default; update deliberately after reviewing upstream changes.
+
+## Repository layout
+
+- `profiles/full-lite.config`: conservative size/debug optimization fragment.
+- `configs/`: device-specific OpenWrt `.config` files (add only configs for hardware you can validate).
+- `scripts/build.sh`: clones upstream OpenWrt, applies a device config plus the Full Lite fragment, resolves dependencies and builds.
+- `.github/workflows/build.yml`: manually triggered build workflow.
+
+## Build locally
+
+On a supported Linux build host, install the dependencies listed in the [OpenWrt build system guide](https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem).
+
+Then:
+
+```sh
+git clone https://github.com/vjnzbcsbgf-maker/OpenWrt-Lite.git
+cd OpenWrt-Lite
+# Put a known-good OpenWrt device .config in configs/<device>.config
+DEVICE_CONFIG=configs/<device>.config ./scripts/build.sh
+```
+
+The build output is placed in `openwrt/bin/`.
+
+For a reproducible build, record the exact upstream commit used. Do not use a generic configuration for an unknown router: target, subtarget, device profile, flash layout and radio drivers must match the hardware exactly.
+
+## Optimization policy
+
+Full Lite does not disable IPv6, Wi-Fi, LuCI, firewalling, DHCP/DNS, VLAN, QoS, VPN support or package management globally. These features can have device-specific package dependencies and remain available in feeds. The device config decides what is built into the image; additional packages can be installed later if flash and RAM permit.
+
+The optimization fragment disables optional kernel debug information and avoids aggressive compiler or linker tricks that could break ABI compatibility, drivers or security mitigations. More aggressive options require per-target benchmarks and regression tests.
+
+## Safety
+
+Never flash an image unless its board name, target, subtarget and image type exactly match the router. Keep a recovery path (failsafe, TFTP, serial or vendor recovery) and a backup of the original firmware. A smaller image is not automatically compatible.
+
+## Upstream and licensing
+
+OpenWrt source: https://github.com/openwrt/openwrt
+
+OpenWrt is distributed under the licenses stated by its individual components. This repository's scripts and configuration fragments are provided under GPL-2.0-or-later. The build script downloads upstream source at build time; this repository is a downstream build/overlay project, not a GitHub fork containing the complete OpenWrt source tree.
