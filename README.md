@@ -8,7 +8,7 @@ It keeps the upstream package ecosystem and makes services selectable as package
 
 ## Hardware priority: TP-Link TL-WR850N v3
 
-The TP-Link TL-WR850N **hardware revision v3 is explicitly tracked** in `configs/unsupported/tplink_tl_wr850n_v3.json` and checked by the CI compatibility audit. It is **not included in the firmware build matrix**: the OpenWrt 25.12 source has a device profile for TL-WR850N v2, but no exact v3 profile. The v2 image is not interchangeable with v3. The v3 is reported as a 4 MiB flash / 32 MiB RAM device, below current OpenWrt's general 8 MiB / 64 MiB minimum guidance. We will not generate or publish a flashable image for it until an exact upstream-supported profile and hardware resource/layout details are confirmed. This is an explicit compatibility block, not an accidental omission.
+The TL-WR850N v3 is tracked in configs/unsupported/tplink_tl_wr850n_v3.json and audited by CI, but remains outside the normal firmware matrix. Research reports MT7628-family silicon, 4 MiB SPI NOR and 32 MiB RAM; these details still require confirmation on the actual board. OpenWrt 25.12 has a v2 profile only, using an 8 MiB layout. Reusing it on v3 would be unsafe. There is a historical community report of OpenWrt 19.07 used as an access point, but this is not current maintained support. A source-port investigation is documented in docs/hardware/tplink-tl-wr850n-v3.md. A modern full-featured build cannot fit the reported 4/32 resources; any legacy port would necessarily be a separate minimal experiment.
 
 ## Design goals
 
