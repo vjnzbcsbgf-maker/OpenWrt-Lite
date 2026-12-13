@@ -73,7 +73,7 @@ jobs:
           OPENWRT_BRANCH: ${{ inputs.upstream_branch || 'openwrt-25.12' }}
           JOBS: "2"
           USE_CCACHE: "1"
-          CCACHE_DIR: ~/.cache/openwrt-ccache
+          CCACHE_DIR: /home/runner/.cache/openwrt-ccache
         run: bash ./scripts/build.sh
 
       - name: Preserve build metadata
