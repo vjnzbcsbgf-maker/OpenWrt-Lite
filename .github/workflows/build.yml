@@ -118,7 +118,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IMAGE="$(find firmware-artifacts -type f -name '*combined-ext4*.img*' -print -quit)"
+          IMAGE="$(find firmware-artifacts -type f -name '*x86-64*combined*.img*' -print -quit)"
           if [[ -z "$IMAGE" ]]; then
             echo "No x86-64 combined-ext4 disk image found. Ensure configs/x86_64_generic.config is included in this build." >&2
             exit 1
