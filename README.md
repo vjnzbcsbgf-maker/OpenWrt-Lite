@@ -6,6 +6,10 @@ It keeps the upstream package ecosystem and makes services selectable as package
 
 > **Project status:** early development. Candidate build profiles are present, but no OpenWrt-Lite image has yet been built and validated on physical hardware. Always verify exact device revision and image compatibility before flashing.
 
+## Hardware priority: TP-Link TL-WR850N v3
+
+The TP-Link TL-WR850N **hardware revision v3 is explicitly tracked** in `configs/unsupported/tplink_tl_wr850n_v3.json` and checked by the CI compatibility audit. It is **not included in the firmware build matrix**: the OpenWrt 25.12 source has a device profile for TL-WR850N v2, but no exact v3 profile. The v2 image is not interchangeable with v3. The v3 is reported as a 4 MiB flash / 32 MiB RAM device, below current OpenWrt's general 8 MiB / 64 MiB minimum guidance. We will not generate or publish a flashable image for it until an exact upstream-supported profile and hardware resource/layout details are confirmed. This is an explicit compatibility block, not an accidental omission.
+
 ## Design goals
 
 - Preserve LuCI, UCI, procd, ubus, netifd, firewall4/nftables, dnsmasq, odhcpd, Dropbear and standard package management when selected by the device configuration.
