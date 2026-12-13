@@ -31,7 +31,7 @@ Then:
 git clone https://github.com/vjnzbcsbgf-maker/OpenWrt-Lite.git
 cd OpenWrt-Lite
 # Put a known-good OpenWrt device .config in configs/<device>.config
-DEVICE_CONFIG=configs/<device>.config ./scripts/build.sh
+DEVICE_CONFIG=configs/<device>.config bash ./scripts/build.sh
 ```
 
 The build output is placed in `openwrt/bin/`.
