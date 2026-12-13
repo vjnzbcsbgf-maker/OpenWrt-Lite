@@ -1,0 +1,14 @@
+{
+  "device": "TP-Link TL-WR840N(ES)",
+  "hardware_revision": "V6.20",
+  "status": "blocked_no_exact_upstream_profile_or_region_matched_port",
+  "build": false,
+  "reason": "OpenWrt 25.12 does not define an exact TL-WR840N ES V6.20 device profile. The available community OpenWrt 19.07 ports identify the V6.20 EU variant, not ES. TP-Link's regional download page explicitly warns against using firmware from another region. No verified ES-specific image header/HWID, flash layout, calibration offsets, or recovery procedure has been established. Therefore this repository must not generate or publish a flashable image for this device yet.",
+  "target_family": "ramips/mt76x8 (reported for related V6.x hardware; not sufficient to authorize flashing)",
+  "related_projects": [
+    "https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x",
+    "https://github.com/danieldurnea/openwrt-19.07-tl-wr840n-v6.2"
+  ],
+  "regional_warning": "The community V6.20 builds explicitly target EU. Do not assume they are compatible with TL-WR840N(ES) V6.20.",
+  "policy": "Do not add this device to configs/*.config or publish factory/sysupgrade images until exact ES V6.20 board identity, vendor image format, flash partition map, factory calibration handling, and recovery path are verified against the physical hardware and a region-matched source port."
+}
