@@ -1,0 +1,78 @@
+name: WR840N ES V6.20 legacy 4MB build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/wr840n-es-v6-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wr840n-es-v6-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout OpenWrt-Lite
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned 4MB v6.2 builder
+        run: |
+          git clone https://github.com/geekobiloba/tl-wr840nv6.x_openwrt_builder.git builder
+          cd builder
+          git checkout ddad749d27ac2029f363998f806ea8f3a5bfcda0
+          # Pin the underlying OpenWrt fork to a reviewed commit.
+          sed -i 's#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \&\& cd openwrt-19.07-tl-wr840n-v6.x \&\& git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa#' Dockerfile
+          # Add PPPoE support while retaining the upstream 4MB v6.2 profile.
+          printf '\nCONFIG_PACKAGE_ppp=y\nCONFIG_PACKAGE_ppp-mod-pppoe=y\nCONFIG_PACKAGE_kmod-pppoe=y\n' >> .config
+
+      - name: Build pinned toolchain and firmware
+        working-directory: builder
+        run: |
+          docker build --pull -t mrxz-wr840n-builder .
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/output:/root/openwrt-19.07-tl-wr840n-v6.x/bin" \
+            -w /root/openwrt-19.07-tl-wr840n-v6.x \
+            mrxz-wr840n-builder \
+            bash -lc 'make defconfig && make -j2 V=s'
+
+      - name: Validate image type and flash budget
+        run: |
+          set -euo pipefail
+          find output -type f -maxdepth 5 -print
+          FACTORY="$(find output -type f -name '*factory.bin' -o -name '*factory.img' | head -n1)"
+          SYSUPGRADE="$(find output -type f -name '*sysupgrade.bin' | head -n1)"
+          test -n "$FACTORY"
+          test -n "$SYSUPGRADE"
+          file "$FACTORY" "$SYSUPGRADE"
+          FACTORY_SIZE="$(stat -c %s "$FACTORY")"
+          SYSUPGRADE_SIZE="$(stat -c %s "$SYSUPGRADE")"
+          echo "Factory image: $FACTORY ($FACTORY_SIZE bytes)"
+          echo "Sysupgrade image: $SYSUPGRADE ($SYSUPGRADE_SIZE bytes)"
+          # Device tree reserves 64 KiB boot + 64 KiB factory on a 4 MiB SPI NOR.
+          test "$SYSUPGRADE_SIZE" -le $((3968 * 1024))
+          # Keep enough free space for a writable JFFS2 overlay.
+          test "$SYSUPGRADE_SIZE" -le $((3584 * 1024))
+          sha256sum "$FACTORY" "$SYSUPGRADE" | tee output/SHA256SUMS
+          {
+            echo "Target profile: TP-Link TL-WR840N v6.2 (legacy OpenWrt 19.07 fork)"
+            echo "Hardware flash budget: 4 MiB; image ceiling: 3.5 MiB for writable overlay"
+            echo "Underlying OpenWrt commit: 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa"
+            echo "Builder commit: ddad749d27ac2029f363998f806ea8f3a5bfcda0"
+            echo "NOTE: build success does NOT establish ES regional hardware compatibility."
+            echo "NOTE: OpenWrt 19.07 is end-of-life and must not be treated as a secure production router."
+          } > output/BUILD-INFO.txt
+
+      - name: Upload candidate firmware (not yet approved for flashing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mrxz-wr840n-es-v6-20-candidate
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
