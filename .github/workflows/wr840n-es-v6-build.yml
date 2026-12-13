@@ -27,8 +27,8 @@ jobs:
           cd builder
           git checkout ddad749d27ac2029f363998f806ea8f3a5bfcda0
           # Pin the underlying OpenWrt fork to a reviewed commit.
-          # Pin Debian Bullseye package indexes and archives to one immutable snapshot.
-          # This avoids mirror/index skew (404s) during legacy toolchain dependency installation.
+          # Use the Bullseye repositories shipped with the pinned base image.
+          # Keep APT package versions aligned with the base image to avoid exact-version dependency conflicts.
           python3 - <<'PY'
           from pathlib import Path
           p = Path('Dockerfile')
@@ -45,10 +45,7 @@ jobs:
           for line in lines:
               stripped = line.strip()
               if stripped == '&&  apt update \\':
-                  out.extend([
-                      "  &&  printf '%s\\n' 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20231001T000000Z bullseye main' 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20231001T000000Z bullseye-security main' 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20231001T000000Z bullseye-updates main' > /etc/apt/sources.list \\",
-                      "  &&  apt-get -o Acquire::Check-Valid-Until=false update \\",
-                  ])
+                  out.append("  &&  apt-get update \\")
                   snapshot_added = True
               elif stripped == '&&  apt upgrade -y \\':
                   continue
