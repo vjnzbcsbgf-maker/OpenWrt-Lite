@@ -51,7 +51,7 @@ jobs:
                   out.append(line)
           if not snapshot_added:
               raise SystemExit('could not locate the exact apt update line in legacy Dockerfile')
-          p.write_text('\\n'.join(out) + '\\n')
+          p.write_text('\n'.join(out) + '\n')
           PY
           sed -i 's#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \&\& cd openwrt-19.07-tl-wr840n-v6.x \&\& git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa#' Dockerfile
           # Add PPPoE support while retaining the upstream 4MB v6.2 profile.
