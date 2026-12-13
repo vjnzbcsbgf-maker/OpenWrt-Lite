@@ -1,18 +1,18 @@
-name: Patch existing WR840N ES V6.20 factory image
+name: Retired WR840N ES V6.20 header-only patch
 
 on:
   workflow_dispatch:
 
 permissions:
   actions: read
-  contents: write
+  contents: read
 
 jobs:
-  patch-and-release:
+  explain-header-only-limit:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - name: Download existing successful artifact
+      - name: Download historical source artifact for audit only
         uses: actions/download-artifact@v4
         with:
           name: mrxz-wr840n-es-v6-20-candidate
@@ -21,84 +21,44 @@ jobs:
           run-id: 49163049002
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Patch TP-Link header without rebuilding
-        env:
-          SOURCE_RUN: "49163049002"
+      - name: Verify that header-only patching is intentionally stopped
         run: |
           set -euo pipefail
           SOURCE="$(find input -type f -name '*squashfs-factory.bin' -print -quit)"
-          test -n "$SOURCE" || { echo 'Existing factory.bin not found' >&2; find input -type f -print; exit 1; }
-          mkdir -p output
-          DEST="output/openwrt-ramips-mt76x8-tl-wr840n-v6.2-squashfs-factory-hwrevadd6.bin"
-          cp "$SOURCE" "$DEST"
-          python3 - "$DEST" <<'PY'
-          import hashlib
-          import struct
-          import sys
+          test -n "$SOURCE"
+          python3 - "$SOURCE" <<'PY'
+          import struct, sys
           from pathlib import Path
-
-          path = Path(sys.argv[1])
-          data = bytearray(path.read_bytes())
-          if len(data) > 4 * 1024 * 1024:
-              raise SystemExit(f'image exceeds 4 MiB: {len(data)} bytes')
-          if len(data) < 0x94:
-              raise SystemExit('image is too small for a TP-Link v2 header')
-          # mktplinkfw2 stores this legacy version word little-endian; the
-          # remaining TP-Link header words below are network byte order.
-          version = struct.unpack_from('<I', data, 0x00)[0]
-          hwid = struct.unpack_from('>I', data, 0x34)[0]
-          hwrev = struct.unpack_from('>I', data, 0x38)[0]
-          old_add = struct.unpack_from('>I', data, 0x3c)[0]
-          boot_len = struct.unpack_from('>I', data, 0x88)[0]
-          if version not in (2, 3):
-              raise SystemExit(f'unexpected TP-Link header version: {version}')
-          if hwid != 0x08400006:
-              raise SystemExit(f'unexpected HWID: 0x{hwid:08x}')
-          if hwrev != 0x1:
-              raise SystemExit(f'unexpected HWREV: 0x{hwrev:08x}')
-          if old_add != 0x7:
-              raise SystemExit(f'refusing to patch unexpected HWREVADD: 0x{old_add:08x}')
-          # mktplinkfw2 hashes the complete image with md5sum1 set to its salt.
-          salt = bytes.fromhex(
-              '8cef335fd5c5cefaa c9c28dab2e90f42'.replace(' ', '')
-              if boot_len else
-              'dcd73aa5c39598fbdcf9e7f40eae4737'
-          )
-          data[0x3c:0x40] = struct.pack('>I', 0x6)
-          data[0x40:0x50] = salt
-          data[0x40:0x50] = hashlib.md5(data).digest()
-          path.write_bytes(data)
-          print(f'patched HWREVADD 0x{old_add:x} -> 0x6')
-          print(f'HWID=0x{hwid:08x} HWREV=0x{hwrev:x} header_version={version}')
-          print(f'boot_len={boot_len} bytes size={len(data)} bytes')
+          p = Path(sys.argv[1])
+          d = p.read_bytes()
+          fields = {
+              'file_size': len(d),
+              'hwid': struct.unpack_from('>I', d, 0x34)[0],
+              'hwrev': struct.unpack_from('>I', d, 0x38)[0],
+              'hwrevadd': struct.unpack_from('>I', d, 0x3c)[0],
+              'kernel_ofs': struct.unpack_from('>I', d, 0x74)[0],
+              'kernel_len': struct.unpack_from('>I', d, 0x78)[0],
+              'rootfs_ofs': struct.unpack_from('>I', d, 0x7c)[0],
+              'rootfs_len': struct.unpack_from('>I', d, 0x80)[0],
+              'boot_len': struct.unpack_from('>I', d, 0x88)[0],
+          }
+          print(fields)
+          print('No release created: OEM V6.20 uses a different payload layout; changing fields or MD5 does not move kernel/rootfs data.')
           PY
-          sha256sum "$DEST" | tee output/SHA256SUMS
-          {
-            echo "Source artifact: mrxz-wr840n-es-v6-20-candidate"
-            echo "Source run: $SOURCE_RUN"
-            echo "Patch: TP-Link header HWREVADD 0x7 -> 0x6 at offset 0x3c"
-            echo "MD5: recalculated mktplinkfw2 md5sum1 over the complete image"
-            echo "HWID: 0x08400006; HWREV: 0x1; HVERSION: 3"
-            echo "This is a header-only patch; kernel and rootfs were not rebuilt."
-            echo "Candidate only; test acceptance in the OEM panel before considering it validated."
-          } > output/BUILD-INFO.txt
 
-      - name: Upload patched candidate
+      - name: Upload audit note
+        run: |
+          mkdir -p audit
+          printf '%s\n' \
+            'No release was created.' \
+            'The historical candidate is not validated for the OEM GUI.' \
+            'See docs/hardware/tplink-tl-wr840n-es-v6.20-header-only-findings.md in the repository.' \
+            'Use the documented TFTP/recovery path instead.' > audit/README.txt
+
+      - name: Publish audit artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mrxz-wr840n-es-v6-20-factory-hwrevadd6
-          path: output/
+          name: wr840n-es-v6-20-header-only-audit
+          path: audit/
           if-no-files-found: error
           retention-days: 30
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create wr840n-es-v6.20-factory-hwrevadd6 \
-            output/openwrt-ramips-mt76x8-tl-wr840n-v6.2-squashfs-factory-hwrevadd6.bin \
-            output/SHA256SUMS output/BUILD-INFO.txt \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "TL-WR840N ES V6.20 factory candidate (HWREVADD 0x6)" \
-            --notes "Header-only patch of the successful factory artifact from run 49163049002. Changed TP-Link HWREVADD from 0x7 to 0x6 and recalculated mktplinkfw2 md5sum1. Kernel/rootfs were not rebuilt. Candidate only; do not flash unless the OEM panel accepts it and you understand the recovery risk." \
-            --target "$GITHUB_SHA"
