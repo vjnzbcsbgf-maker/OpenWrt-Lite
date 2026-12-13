@@ -42,6 +42,7 @@ jobs:
           lines = [line for line in lines if line.strip() != '\\']
           out = []
           snapshot_added = False
+          clone_rewritten = False
           for line in lines:
               stripped = line.strip()
               if stripped == '&&  apt update \\':
@@ -49,12 +50,23 @@ jobs:
                   snapshot_added = True
               elif stripped == '&&  apt upgrade -y \\':
                   continue
+              elif stripped == '&&  git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \\':
+                  out.extend([
+                      "  &&  git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \\",
+                      "  &&  cd openwrt-19.07-tl-wr840n-v6.x \\",
+                      "  &&  git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa \\",
+                  ])
+                  clone_rewritten = True
+              elif clone_rewritten and stripped == '&&  cd openwrt-19.07-tl-wr840n-v6.x \\':
+                  continue
               else:
                   line = line.replace('apt install -y', 'apt-get install -y --no-install-recommends')
                   line = line.replace('apt autopurge -y', 'apt-get autoremove -y')
                   out.append(line)
           if not snapshot_added:
               raise SystemExit('could not locate the exact apt update line in legacy Dockerfile')
+          if not clone_rewritten:
+              raise SystemExit('could not locate the legacy OpenWrt clone line')
           # Remove the dangling continuation from the final RUN instruction.
           for index in range(len(out) - 1, -1, -1):
               if out[index].strip() and not out[index].lstrip().startswith('#'):
@@ -62,9 +74,13 @@ jobs:
                   if out[index].endswith('\\'):
                       out[index] = out[index][:-1].rstrip()
                   break
-          p.write_text('\\n'.join(out) + '\\n')
+          p.write_text('\n'.join(out) + '\n')
           PY
-          sed -i 's#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x#git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \&\& cd openwrt-19.07-tl-wr840n-v6.x \&\& git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa#' Dockerfile
+          test "$(head -n1 Dockerfile)" = 'FROM  docker.io/library/debian:bullseye'
+          test "$(grep -c '^FROM ' Dockerfile)" -eq 1
+          ! grep -Fq '\n' Dockerfile
+          test "$(grep -Fc 'cd openwrt-19.07-tl-wr840n-v6.x' Dockerfile)" -eq 1
+          grep -F 'git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa' Dockerfile
           # Add PPPoE support while retaining the upstream 4MB v6.2 profile.
           printf '\nCONFIG_PACKAGE_ppp=y\nCONFIG_PACKAGE_ppp-mod-pppoe=y\nCONFIG_PACKAGE_kmod-pppoe=y\n' >> .config
 
@@ -87,6 +103,8 @@ jobs:
           SYSUPGRADE="$(find output -type f -name '*sysupgrade.bin' | head -n1)"
           test -n "$FACTORY"
           test -n "$SYSUPGRADE"
+          case "$FACTORY" in *tl-wr840n-v6.2*) ;; *) echo "Unexpected factory profile: $FACTORY" >&2; exit 1 ;; esac
+          case "$SYSUPGRADE" in *tl-wr840n-v6.2*) ;; *) echo "Unexpected sysupgrade profile: $SYSUPGRADE" >&2; exit 1 ;; esac
           file "$FACTORY" "$SYSUPGRADE"
           FACTORY_SIZE="$(stat -c %s "$FACTORY")"
           SYSUPGRADE_SIZE="$(stat -c %s "$SYSUPGRADE")"
