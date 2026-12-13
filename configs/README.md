@@ -12,9 +12,17 @@ The workflow builds every `configs/*.config` file independently. These are **can
 | Xiaomi Mi Router 4A Gigabit Edition v2 | ramips/mt7621 | Build profile added; hardware validation pending |
 | Generic x86-64 | x86/64 | PC/server/VM only; not a universal router image |
 
+## Requested device: TP-Link TL-WR840N(ES) V6.20
+
+**Blocked: no firmware image is built or released for this exact hardware/region variant.** The community builder at [geekobiloba/tl-wr840nv6.x_openwrt_builder](https://github.com/geekobiloba/tl-wr840nv6.x_openwrt_builder) delegates to [IcedShake/openwrt-19.07-tl-wr840n-v6.x](https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x). Its README says the builder was tested only on V6.2 and documents V6.0/V6.1/V6.2 workflows; it does not establish support for the **TL-WR840N(ES) Ver: 6.20**. The related community source is OpenWrt 19.07 and the original repository is archived.
+
+A V6.20 EU image is not proof of compatibility with the ES regional variant. We have not verified an ES-specific board identity, vendor image header/HWID, flash partition map, radio calibration handling, or a reliable recovery path. The machine-readable block record is `configs/unsupported/tplink_tl_wr840n_es_v6_20.json`.
+
+**Do not flash** an image built for V6.2, V6.20 EU, V4, or another region into the ES V6.20 router. The CI compatibility gate explicitly checks that this device remains excluded from `configs/*.config` and therefore from release artifacts. A compile success alone would not prove hardware compatibility.
+
 ## Requested device: TP-Link TL-WR850N v3
 
-**Included in the device compatibility matrix, but deliberately excluded from compilation.** The v3 hardware is reported as a 4 MB flash / 32 MB RAM variant. OpenWrt's current general guidance sets 8 MB flash and 64 MB RAM as minimum requirements, and the device notes report that the v3 revision cannot be supported. It is not interchangeable with v1/v2. Its machine-readable block record is `configs/unsupported/tplink_tl_wr850n_v3.json`. We will not produce or publish a misleading or unsafe image for it.
+**Included in the device compatibility matrix, but deliberately excluded from compilation.** The v3 hardware is reported as a 4 MB flash / 32 MB RAM variant. OpenWrt's current general guidance sets 8 MB flash and 64 MB RAM as minimum requirements, and the device notes report that the v3 revision cannot be supported. It is not interchangeable with v1/v2. Its machine-readable block record is `configs/unsupported/tplink_tl_wr850n_v3.json`.
 
 ## Adding a device safely
 
