@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: configs
-        name: Discover device configurations
+        name: Discover supported build configurations
         shell: bash
         run: |
           set -euo pipefail
@@ -41,23 +41,40 @@ jobs:
           PY
 
   compatibility-audit:
-    name: Audit requested but unsupported hardware
+    name: Audit blocked hardware (never publish unverified images)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Report TL-WR850N v3 compatibility
+      - name: Verify unsupported device records stay excluded
+        shell: bash
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           import json
           from pathlib import Path
-          p = Path("configs/unsupported/tplink_tl_wr850n_v3.json")
-          d = json.loads(p.read_text())
-          print(f"Device: {d['device']} {d['hardware_revision']}")
-          print(f"Status: {d['status']}")
-          print(f"Build enabled: {d['build']}")
-          print(f"Reason: {d['reason']}")
-          if d["build"]:
-              raise SystemExit("Blocked device must not enter the build matrix.")
+
+          blocked = [
+              Path("configs/unsupported/tplink_tl_wr850n_v3.json"),
+              Path("configs/unsupported/tplink_tl_wr840n_es_v6_20.json"),
+          ]
+          for path in blocked:
+              if not path.is_file():
+                  raise SystemExit(f"Missing hardware safety record: {path}")
+              data = json.loads(path.read_text())
+              print(f"Device: {data['device']} {data['hardware_revision']}")
+              print(f"Status: {data['status']}")
+              print(f"Build enabled: {data['build']}")
+              print(f"Reason: {data['reason']}")
+              if data["build"] is not False:
+                  raise SystemExit(f"Unsafe: {path} must remain build=false")
+
+          # Blocked hardware must never enter the release matrix.
+          candidates = [p.name for p in Path("configs").glob("*.config")]
+          forbidden = ("wr840n", "wr850n")
+          bad = [name for name in candidates if any(token in name.lower() for token in forbidden)]
+          if bad:
+              raise SystemExit("Unsupported router config(s) found in release matrix: " + ", ".join(bad))
+          print("Compatibility gate passed: unsupported hardware excluded from firmware builds.")
           PY
 
   build:
