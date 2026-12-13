@@ -27,8 +27,8 @@ jobs:
           cd builder
           git checkout ddad749d27ac2029f363998f806ea8f3a5bfcda0
           # Pin the underlying OpenWrt fork to a reviewed commit.
-          # Use the Bullseye repositories shipped with the pinned base image.
-          # Keep APT package versions aligned with the base image to avoid exact-version dependency conflicts.
+          # Pin Debian Bullseye indexes and archives to one immutable snapshot.
+          # Bullseye packages are no longer consistently available from live mirrors.
           python3 - <<'PY'
           from pathlib import Path
           p = Path('Dockerfile')
@@ -46,7 +46,10 @@ jobs:
           for line in lines:
               stripped = line.strip()
               if stripped == '&&  apt update \\':
-                  out.append("  &&  apt-get update \\")
+                  out.extend([
+                      "  &&  printf '%s\\n' 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20240311T000000Z bullseye main' 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20240311T000000Z bullseye-security main' 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20240311T000000Z bullseye-updates main' > /etc/apt/sources.list \\",
+                      "  &&  apt-get -o Acquire::Check-Valid-Until=false update \\",
+                  ])
                   snapshot_added = True
               elif stripped == '&&  apt upgrade -y \\':
                   continue
@@ -80,6 +83,7 @@ jobs:
           test "$(grep -c '^FROM ' Dockerfile)" -eq 1
           ! grep -Fq '\n' Dockerfile
           test "$(grep -Fc 'cd openwrt-19.07-tl-wr840n-v6.x' Dockerfile)" -eq 1
+          grep -F 'snapshot.debian.org/archive/debian/20240311T000000Z' Dockerfile
           grep -F 'git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa' Dockerfile
           # Add PPPoE support while retaining the upstream 4MB v6.2 profile.
           printf '\nCONFIG_PACKAGE_ppp=y\nCONFIG_PACKAGE_ppp-mod-pppoe=y\nCONFIG_PACKAGE_kmod-pppoe=y\n' >> .config
