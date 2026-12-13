@@ -1,0 +1,29 @@
+name: WR840N ES V6.20 GPL hardware audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/audit-tplink-wr840n-es-gpl.sh"
+      - ".github/workflows/wr840n-es-gpl-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-vendor-source:
+    name: Download and inspect exact TP-Link ES V6.20 GPL source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify and inspect official GPL archive
+        run: bash ./scripts/audit-tplink-wr840n-es-gpl.sh
+      - name: Upload hardware audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr840n-es-v6.20-gpl-hardware-audit
+          path: wr840n-es-audit/
+          if-no-files-found: error
+          retention-days: 30
