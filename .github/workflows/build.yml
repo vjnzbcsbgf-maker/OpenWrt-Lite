@@ -52,7 +52,7 @@ jobs:
           DEVICE_CONFIG: ${{ inputs.device_config }}
           OPENWRT_BRANCH: ${{ inputs.upstream_branch }}
           JOBS: "2"
-        run: ./scripts/build.sh
+        run: bash ./scripts/build.sh
 
       - name: Upload firmware images
         uses: actions/upload-artifact@v4
