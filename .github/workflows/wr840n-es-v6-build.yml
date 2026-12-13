@@ -121,7 +121,8 @@ jobs:
           test "$SYSUPGRADE_SIZE" -le $((3968 * 1024))
           # Keep enough free space for a writable JFFS2 overlay.
           test "$SYSUPGRADE_SIZE" -le $((3584 * 1024))
-          test "$TFTP_SIZE" -le $((3968 * 1024))
+          # Recovery images include the bootloader padding and may use the full 4 MiB chip.
+          test "$TFTP_SIZE" -le $((4096 * 1024))
           sha256sum "$SYSUPGRADE" "$TFTP_RECOVERY" | tee output/SHA256SUMS
           {
             echo "Target profile: TP-Link TL-WR840N v6.2 (legacy OpenWrt 19.07 fork)"
