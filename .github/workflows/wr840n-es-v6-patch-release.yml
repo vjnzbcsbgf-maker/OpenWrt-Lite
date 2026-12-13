@@ -51,15 +51,14 @@ jobs:
           python3 scripts/repack-wr840n-oem-gui.py "$SOURCE" "$OEM" \
             output/openwrt-ramips-mt76x8-tl-wr840n-v6.2-squashfs-factory-gui-oem-layout.bin | tee output/REPACK-INFO.txt
           sha256sum output/*.bin | tee output/SHA256SUMS
-          cat > output/BUILD-INFO.txt <<'INFO'
-This is an experimental OEM-layout GUI candidate.
-The existing OpenWrt payload from run 49163049002 was not recompiled.
-The payload was shifted from kernel offset 0x200 to OEM offset 0x10400.
-The official TP-Link V6.20 bootloader region and OEM header template were retained.
-HWID=0x08400006; HWREV=0x1; HWREVADD=0x7; header version=3.
-The image has not been physically tested on a TL-WR840N(ES) V6.20 unit.
-Do not flash if the OEM panel rejects it; use TFTP recovery as the fallback.
-INFO
+          printf '%s\n' \
+            'This is an experimental OEM-layout GUI candidate.' \
+            'The existing OpenWrt payload from run 49163049002 was not recompiled.' \
+            'The payload was shifted from kernel offset 0x200 to OEM offset 0x10400.' \
+            'The official TP-Link V6.20 bootloader region and OEM header template were retained.' \
+            'HWID=0x08400006; HWREV=0x1; HWREVADD=0x7; header version=3.' \
+            'The image has not been physically tested on a TL-WR840N(ES) V6.20 unit.' \
+            'Do not flash if the OEM panel rejects it; use TFTP recovery as the fallback.' > output/BUILD-INFO.txt
 
       - name: Upload GUI candidate artifact
         uses: actions/upload-artifact@v4
