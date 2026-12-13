@@ -32,7 +32,11 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path('Dockerfile')
-          lines = p.read_text().splitlines()
+          raw = p.read_text()
+          # Some legacy builder revisions store Dockerfile newlines as literal \\n sequences.
+          if '\\n' in raw and '\n' not in raw:
+              raw = raw.replace('\\n', '\n').replace('\\t', '\t')
+          lines = raw.splitlines()
           out = []
           snapshot_added = False
           for line in lines:
