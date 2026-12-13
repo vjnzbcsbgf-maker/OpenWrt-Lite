@@ -1,15 +1,30 @@
 # Device configurations
 
-Place one validated OpenWrt `.config` per supported router in this directory, for example `configs/vendor_model.config`.
+The workflow builds every `configs/*.config` file independently. These are **candidate build profiles**, not a claim that OpenWrt-Lite has been validated on physical hardware.
 
-A valid configuration must come from the matching OpenWrt target/subtarget and select the exact device profile. Preserve the hardware's required NAND/NOR/eMMC layout, image type, Ethernet switch, wireless chipset and calibration data handling.
+## Candidate profiles in this repository
 
-Recommended starting point:
+| Device | OpenWrt target | Profile status |
+|---|---|---|
+| TP-Link Archer A7 v5 | ath79/generic | Build profile added; hardware validation pending |
+| TP-Link Archer C7 v4 | ath79/generic | Build profile added; hardware validation pending |
+| GL.iNet GL-MT300N-V2 | ramips/mt76x8 | Build profile added; hardware validation pending |
+| Xiaomi Mi Router 4A Gigabit Edition v2 | ramips/mt7621 | Build profile added; hardware validation pending |
+| Generic x86-64 | x86/64 | PC/server/VM only; not a universal router image |
 
-1. Check the exact model and hardware revision on the OpenWrt Table of Hardware.
-2. Use the matching device profile from the selected upstream stable branch.
-3. Build the unmodified upstream configuration first.
-4. Apply the Full Lite fragment and compare image size, boot, RAM use, Wi-Fi, Ethernet, VLAN, IPv6, firewall, QoS and recovery behavior.
-5. Commit the resulting known-good `.config` here only after successful validation on that exact device.
+## Requested device: TP-Link TL-WR850N v3
 
-Do not submit a generic configuration or assume that two routers with similar names share a flash layout. No device is officially supported until its image has been built and tested.
+**Not included.** The v3 hardware is reported as a 4 MB flash / 32 MB RAM variant, and the OpenWrt device notes explicitly state that this revision cannot be supported. It is not interchangeable with the v1/v2 images. We will not produce or publish a misleading image for it.
+
+## Adding a device safely
+
+A valid configuration must come from the matching OpenWrt target/subtarget and select the exact device profile. Preserve the hardware's required flash layout, image type, Ethernet switch, wireless chipset and calibration handling.
+
+1. Check the exact model and hardware revision in the OpenWrt Table of Hardware and Firmware Selector.
+2. Confirm that the exact device profile exists in the selected upstream branch.
+3. Start with the upstream device profile; do not copy a config from a similar-looking model.
+4. Build the unmodified upstream configuration first.
+5. Apply the Full Lite fragment and compare image size, boot, RAM use, Wi-Fi, Ethernet, VLAN, IPv6, firewall, QoS and recovery behavior.
+6. Mark the device validated only after testing on that exact hardware revision.
+
+No device is officially supported by OpenWrt-Lite until its image has been built and tested on the matching hardware. Never flash a candidate build solely because it compiled.
