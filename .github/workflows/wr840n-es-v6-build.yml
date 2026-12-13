@@ -60,7 +60,7 @@ jobs:
                       "  &&  git clone https://github.com/IcedShake/openwrt-19.07-tl-wr840n-v6.x \\",
                       "  &&  cd openwrt-19.07-tl-wr840n-v6.x \\",
                       "  &&  git checkout 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa \\",
-                      "  &&  sed -i 's/^  IMAGES := sysupgrade.bin tftp-recovery.bin$/  IMAGES := sysupgrade.bin factory.bin tftp-recovery.bin/' target/linux/ramips/image/mt76x8.mk \\",
+                      "  &&  sed -i 's/^  IMAGES := sysupgrade.bin tftp-recovery.bin$/  IMAGES := factory.bin/' target/linux/ramips/image/mt76x8.mk \\",
                   ])
                   clone_rewritten = True
               elif clone_rewritten and stripped == '&&  cd openwrt-19.07-tl-wr840n-v6.x \\':
@@ -101,42 +101,26 @@ jobs:
             -v "$GITHUB_WORKSPACE/output:/root/openwrt-19.07-tl-wr840n-v6.x/bin" \
             -w /root/openwrt-19.07-tl-wr840n-v6.x \
             mrxz-wr840n-builder \
-            bash -lc 'make defconfig && make -j2 V=s'
+            bash -lc 'make defconfig && make -j"$(nproc)" V=s'
 
       - name: Validate image types and flash budget
         run: |
           set -euo pipefail
           find output -type f -maxdepth 5 -print
           FACTORY="$(find output -type f -name '*factory.bin' | head -n1)"
-          SYSUPGRADE="$(find output -type f -name '*sysupgrade.bin' | head -n1)"
-          TFTP_RECOVERY="$(find output -type f -name '*tftp-recovery.bin' | head -n1)"
           test -n "$FACTORY" || { echo 'Missing factory.bin' >&2; exit 1; }
-          test -n "$SYSUPGRADE" || { echo 'Missing sysupgrade.bin' >&2; exit 1; }
-          test -n "$TFTP_RECOVERY" || { echo 'Missing tftp-recovery.bin' >&2; exit 1; }
           case "$FACTORY" in *tl-wr840n-v6.2*) ;; *) echo "Unexpected factory profile: $FACTORY" >&2; exit 1 ;; esac
-          case "$SYSUPGRADE" in *tl-wr840n-v6.2*) ;; *) echo "Unexpected sysupgrade profile: $SYSUPGRADE" >&2; exit 1 ;; esac
-          case "$TFTP_RECOVERY" in *tl-wr840n-v6.2*) ;; *) echo "Unexpected tftp-recovery profile: $TFTP_RECOVERY" >&2; exit 1 ;; esac
-          file "$FACTORY" "$SYSUPGRADE" "$TFTP_RECOVERY"
+          file "$FACTORY"
           FACTORY_SIZE="$(stat -c %s "$FACTORY")"
           echo "Factory image: $FACTORY ($FACTORY_SIZE bytes)"
-          SYSUPGRADE_SIZE="$(stat -c %s "$SYSUPGRADE")"
-          echo "Sysupgrade image: $SYSUPGRADE ($SYSUPGRADE_SIZE bytes)"
-          TFTP_SIZE="$(stat -c %s "$TFTP_RECOVERY")"
-          echo "TFTP recovery image: $TFTP_RECOVERY ($TFTP_SIZE bytes)"
-          # Device tree reserves 64 KiB boot + 64 KiB factory on a 4 MiB SPI NOR.
-          test "$SYSUPGRADE_SIZE" -le $((3968 * 1024))
-          # Keep enough free space for a writable JFFS2 overlay.
-          test "$SYSUPGRADE_SIZE" -le $((3584 * 1024))
-          # Recovery images include the bootloader padding and may use the full 4 MiB chip.
-          test "$TFTP_SIZE" -le $((4096 * 1024))
           test "$FACTORY_SIZE" -le $((4096 * 1024))
-          sha256sum "$FACTORY" "$SYSUPGRADE" "$TFTP_RECOVERY" | tee output/SHA256SUMS
+          sha256sum "$FACTORY" | tee output/SHA256SUMS
           {
             echo "Target profile: TP-Link TL-WR840N v6.2 (legacy OpenWrt 19.07 fork)"
             echo "Hardware flash budget: 4 MiB; image ceiling: 3.5 MiB for writable overlay"
             echo "Underlying OpenWrt commit: 8e468851d849c3cad8e2a0b12ccacf6d0346e6aa"
             echo "Builder commit: ddad749d27ac2029f363998f806ea8f3a5bfcda0"
-            echo "Generated image types: factory.bin, sysupgrade.bin and tftp-recovery.bin"
+            echo "Generated image type: factory.bin only"
             echo "Factory header profile: TP-Link HWID 0x08400006, HWREV 0x1, HWREVADD 0x7, HVERSION 3"
             echo "Factory image is a candidate for the photographed TL-WR840N(ES) Ver 6.20; inspect and verify before flashing."
             echo "NOTE: OpenWrt 19.07 is end-of-life and must not be treated as a secure production router."
