@@ -2,8 +2,8 @@
 set -euo pipefail
 
 URL="https://static.tp-link.com/upload/gpl-code/2024/202411/20241111/WR840N_V6_20_GPL.tar.gz"
-WORK="\${RUNNER_TEMP:-/tmp}/wr840n-es-gpl-audit"
-OUT="\${GITHUB_WORKSPACE:-.}/wr840n-es-audit"
+WORK="${RUNNER_TEMP:-/tmp}/wr840n-es-gpl-audit"
+OUT="${GITHUB_WORKSPACE:-.}/wr840n-es-audit"
 mkdir -p "$WORK" "$OUT"
 
 curl --fail --location --retry 3 --retry-delay 2 "$URL" -o "$WORK/source.tar.gz"
