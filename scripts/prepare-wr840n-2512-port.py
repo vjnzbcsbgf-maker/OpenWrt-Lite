@@ -22,6 +22,7 @@ profile = r'''
 
 define Device/tplink_tl-wr840n-v6-20
   $(Device/tplink-v2)
+  SOC := mt7628an
   IMAGE_SIZE := 3968k
   DEVICE_MODEL := TL-WR840N
   DEVICE_VARIANT := v6.20 ES (experimental)
@@ -31,6 +32,7 @@ define Device/tplink_tl-wr840n-v6-20
   TPLINK_HWREVADD := 0x7
   TPLINK_HVERSION := 3
   IMAGES := factory.bin
+  IMAGE/factory.bin := tplink-v2-image -e
   IMAGE/tftp-recovery.bin := pad-extra 64k | $$(IMAGE/factory.bin)
   SUPPORTED_DEVICES += tl-wr840n-v6-20
   DEFAULT := n
