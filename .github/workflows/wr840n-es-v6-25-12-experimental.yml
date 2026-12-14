@@ -67,7 +67,7 @@ jobs:
             exit 1
           }
 
-      - name: Build TFTP image (factory is internal intermediate only)
+      - name: Build factory intermediate for TFTP assembly
         working-directory: openwrt
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -79,10 +79,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TFTP="$(find openwrt/bin/targets/ramips/mt76x8 -type f -name '*tftp-recovery.bin' -print -quit)"
-          test -n "$TFTP" || { echo 'No TFTP image: build/profile failed' >&2; exit 1; }
+          FACTORY="$(find openwrt/bin/targets/ramips/mt76x8 -type f -name '*squashfs-factory.bin' -print -quit)"
+          test -n "$FACTORY" || { echo 'No factory intermediate: build/profile failed' >&2; find openwrt/bin/targets/ramips/mt76x8 -type f -print >&2; exit 1; }
           mkdir -p release
-          cp "$TFTP" release/tp_recovery.bin
+          python3 scripts/make-wr840n-2512-tftp.py "$FACTORY" release/tp_recovery.bin | tee release/ASSEMBLY.txt
           dd if=release/tp_recovery.bin of=release/factory-internal.bin bs=64k skip=1 status=none
           python3 scripts/validate-wr840n-2512-images.py release/factory-internal.bin release/tp_recovery.bin | tee release/VALIDATION.txt
           rm release/factory-internal.bin
