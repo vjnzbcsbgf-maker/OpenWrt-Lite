@@ -37,7 +37,7 @@ jobs:
           cat > .config <<'EOF'
           CONFIG_TARGET_ramips=y
           CONFIG_TARGET_ramips_mt76x8=y
-          CONFIG_TARGET_DEVICE_ramips_mt76x8_DEVICE_tplink_tl-wr840n-v6-20=y
+          CONFIG_TARGET_ramips_mt76x8_DEVICE_tplink_tl-wr840n-v6-20=y
           CONFIG_TARGET_ROOTFS_SQUASHFS=y
           CONFIG_TARGET_ROOTFS_TARGZ=n
           CONFIG_TARGET_ROOTFS_CPIOGZ=n
