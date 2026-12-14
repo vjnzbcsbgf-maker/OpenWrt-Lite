@@ -31,8 +31,9 @@ define Device/tplink_tl-wr840n-v6-20
   TPLINK_HWREV := 0x1
   TPLINK_HWREVADD := 0x7
   TPLINK_HVERSION := 3
-  IMAGES := factory.bin
+  IMAGES := sysupgrade.bin factory.bin
   IMAGE/factory.bin := tplink-v2-image -e
+  IMAGE/sysupgrade.bin := tplink-v2-image -s -e | check-size | append-metadata
   IMAGE/tftp-recovery.bin := pad-extra 64k | $$(IMAGE/factory.bin)
   SUPPORTED_DEVICES += tl-wr840n-v6-20
   DEFAULT := n
