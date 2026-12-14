@@ -1,0 +1,82 @@
+name: WR840N ES V6.20 community OpenWrt 21.02 (validated TFTP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publicar como pre-release experimental'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_URL: https://github.com/sergoops/openwrt_tl_wr840n_v6.x/releases/download/openwrt21.02_wr840v6_02.12.23/openwrt_21.02_tl_wr840n_v6.7z
+  RELEASE_SHA256: c27e20aead595d70d1422ab09b675a644437597c452e14bf20f3f417cff26bcf
+  RELEASE_TAG: openwrt21.02_wr840v6_02.12.23
+  SOURCE_COMMIT: fd4ac9cb1a7f01858c7cab326472a0decf05c78e
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout OpenWrt-Lite
+        uses: actions/checkout@v4
+
+      - name: Install archive tools
+        run: sudo apt-get update && sudo apt-get install -y p7zip-full
+
+      - name: Download pinned community build
+        run: |
+          set -euo pipefail
+          mkdir -p source release
+          curl --fail --location --retry 3 --output source/community.7z "$RELEASE_URL"
+          echo "$RELEASE_SHA256  source/community.7z" | sha256sum -c -
+          7z x -y source/community.7z -osource/extracted >/dev/null
+          TFTP="$(find source/extracted -maxdepth 1 -type f -name '*tftp-recovery.bin' -print -quit)"
+          test -n "$TFTP"
+          cp "$TFTP" release/tp_recovery.bin
+          printf 'source_tag=%s\nsource_commit=%s\nasset_sha256=%s\n' \
+            "$RELEASE_TAG" "$SOURCE_COMMIT" "$RELEASE_SHA256" > release/SOURCE.txt
+
+      - name: Validate TFTP image, header and size
+        run: |
+          set -euo pipefail
+          python3 scripts/validate-wr840n-community-tftp.py release/tp_recovery.bin \
+            | tee release/VALIDATION.txt
+          sha256sum release/tp_recovery.bin > release/SHA256SUMS
+          {
+            echo 'TP-Link TL-WR840N(ES) Ver 6.20 — community OpenWrt 21.02';
+            echo 'Pinned community source: sergoops/openwrt_tl_wr840n_v6.x';
+            echo "Source tag: $RELEASE_TAG";
+            echo "Source commit: $SOURCE_COMMIT";
+            echo 'Features in the pinned build: LuCI, firewall, PPPoE, UPnP, Wi-Fi, DHCP and SSH.';
+            echo 'This is community firmware, not an upstream-supported OpenWrt release.';
+            echo 'The ES regional bootloader/calibration and physical compatibility remain unverified.';
+            echo 'Only tp_recovery.bin is distributed as the final image.';
+          } > release/BUILD-INFO.txt
+
+      - name: Upload validated TFTP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr840n-es-v6-20-community-openwrt-21.02-tftp
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish pre-release when explicitly requested
+        if: ${{ inputs.publish == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release delete wr840n-es-v6.20-community-openwrt-21.02 --repo "$GITHUB_REPOSITORY" --yes || true
+          gh release create wr840n-es-v6.20-community-openwrt-21.02 \
+            release/tp_recovery.bin release/SHA256SUMS release/BUILD-INFO.txt release/VALIDATION.txt \
+            --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title 'TL-WR840N ES V6.20 community OpenWrt 21.02' \
+            --notes 'Community-optimized OpenWrt 21.02 build pinned to the verified upstream community release. Includes LuCI, firewall, PPPoE and UPnP. Not officially supported and not physically validated on the ES unit.' \
+            --target "$GITHUB_SHA"
