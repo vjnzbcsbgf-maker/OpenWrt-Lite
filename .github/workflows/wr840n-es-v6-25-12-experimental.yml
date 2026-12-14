@@ -83,6 +83,14 @@ jobs:
           CONFIG_PACKAGE_dnsmasq=y
           CONFIG_PACKAGE_dropbear=y
           CONFIG_PACKAGE_wpad-basic-mbedtls=y
+          CONFIG_PACKAGE_MAC80211_DEBUGFS=n
+          CONFIG_PACKAGE_MAC80211_MESH=n
+          CONFIG_PACKAGE_ca-bundle=n
+          CONFIG_PACKAGE_uclient-fetch=n
+          CONFIG_PACKAGE_libuclient=n
+          CONFIG_PACKAGE_usign=n
+          CONFIG_PACKAGE_openwrt-keyring=n
+          CONFIG_PACKAGE_procd-seccomp=n
           CONFIG_CCACHE=y
           EOF
           make defconfig
