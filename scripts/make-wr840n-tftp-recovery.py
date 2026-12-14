@@ -17,8 +17,10 @@ if struct.unpack_from(">I", data, 0x38)[0] != 0x1:
     raise SystemExit("unexpected HWREV")
 if struct.unpack_from(">I", data, 0x3C)[0] != 0x7:
     raise SystemExit("unexpected HWREVADD; refusing to create recovery image")
-# OpenWrt's pad-extra 64k appends one zero-filled 64 KiB block.
-output.write_bytes(data + bytes(0x10000))
+# OpenWrt's image pipeline uses pad-extra before factory.bin here:
+# prepend one zero-filled 64 KiB block; the TP-Link recovery loader expects
+# the firmware header at offset 0x10000.
+output.write_bytes(bytes(0x10000) + data)
 result = output.read_bytes()
 print(f"output={output} size={len(result)}")
 print(f"name={output.name}")
