@@ -30,7 +30,7 @@ define Device/tplink_tl-wr840n-v6-20
   TPLINK_HWREV := 0x1
   TPLINK_HWREVADD := 0x7
   TPLINK_HVERSION := 3
-  IMAGES := factory.bin tftp-recovery.bin
+  IMAGES := tftp-recovery.bin
   IMAGE/tftp-recovery.bin := pad-extra 64k | $$(IMAGE/factory.bin)
   SUPPORTED_DEVICES += tl-wr840n-v6-20
   DEFAULT := n
@@ -38,6 +38,25 @@ endef
 TARGET_DEVICES += tplink_tl-wr840n-v6-20
 '''
 path.write_text(text.replace(needle, needle + profile, 1))
+template = Path(__file__).with_name("mt7628an_tplink_tl-wr840n-v6-20.dts")
+if not template.is_file():
+    raise SystemExit(f"missing DTS template: {template}")
+dts = root / "target/linux/ramips/dts/mt7628an_tplink_tl-wr840n-v6-20.dts"
+dts.write_bytes(template.read_bytes())
+
+network = root / "target/linux/ramips/mt76x8/base-files/etc/board.d/02_network"
+network_text = network.read_text()
+anchor = "\ttplink,tl-wr840n-v5|\\\n"
+if anchor not in network_text:
+    raise SystemExit("network switch anchor not found")
+network_text = network_text.replace(anchor, anchor + "\ttplink,tl-wr840n-v6-20|\\\n", 1)
+if network_text.count(anchor) < 1:
+    raise SystemExit("network MAC anchor not found")
+pos = network_text.rfind(anchor)
+network_text = network_text[:pos] + network_text[pos:].replace(anchor, anchor + "\ttplink,tl-wr840n-v6-20|\\\n", 1)
+network.write_text(network_text)
 print(f"patched={path}")
+print(f"patched={dts}")
+print(f"patched={network}")
 print("profile=tplink_tl-wr840n-v6-20")
 print("warning=regional ES compatibility and runtime support remain unverified")
