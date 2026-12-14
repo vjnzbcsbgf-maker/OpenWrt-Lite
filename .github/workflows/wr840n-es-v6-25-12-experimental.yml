@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 360
     steps:
       - name: Checkout OpenWrt-Lite
         uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
         with:
           path: |
             openwrt/dl
-            ~/.cache/ccache
+            .ccache
           key: wr840n-2512-${{ runner.os }}-${{ hashFiles('scripts/prepare-wr840n-2512-port.py', 'scripts/mt7628an_tplink_tl-wr840n-v6-20.dts') }}
           restore-keys: wr840n-2512-${{ runner.os }}-
 
@@ -58,6 +58,7 @@ jobs:
           CONFIG_PACKAGE_dnsmasq=y
           CONFIG_PACKAGE_dropbear=y
           CONFIG_PACKAGE_wpad-basic-mbedtls=y
+          CONFIG_CCACHE=y
           EOF
           make defconfig
           grep -q '^CONFIG_TARGET_PROFILE="DEVICE_tplink_tl-wr840n-v6-20"$' .config || {
@@ -68,7 +69,11 @@ jobs:
 
       - name: Build TFTP image (factory is internal intermediate only)
         working-directory: openwrt
-        run: make -j"$(nproc)" V=s
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          set -euo pipefail
+          make -j"$(nproc)"
 
       - name: Validate image size, header and TFTP construction
         shell: bash
