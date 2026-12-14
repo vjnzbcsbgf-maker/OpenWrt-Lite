@@ -51,7 +51,11 @@ jobs:
           CONFIG_PACKAGE_wpad-basic-mbedtls=y
           EOF
           make defconfig
-          grep -q '^CONFIG_TARGET_ramips_mt76x8_DEVICE_tplink_tl-wr840n-v6-20=y$' .config
+          grep -q '^CONFIG_TARGET_PROFILE="DEVICE_tplink_tl-wr840n-v6-20"$' .config || {
+            echo 'Selected profile mismatch; refusing to build another device.' >&2
+            grep -E 'CONFIG_TARGET_(PROFILE|ramips_mt76x8_DEVICE).*wr840n' .config || true
+            exit 1
+          }
 
       - name: Build factory and TFTP images
         working-directory: openwrt
