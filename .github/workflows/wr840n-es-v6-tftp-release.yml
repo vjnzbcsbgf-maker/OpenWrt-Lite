@@ -1,0 +1,54 @@
+name: WR840N ES V6.20 TFTP recovery release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  make-tftp-recovery:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v4
+
+      - name: Download existing factory artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mrxz-wr840n-es-v6-20-candidate
+          path: input
+          repository: vjnzbcsbgf-maker/OpenWrt-Lite
+          run-id: 49163049002
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create tp_recovery.bin
+        run: |
+          set -euo pipefail
+          SOURCE="$(find input -type f -name '*squashfs-factory.bin' -print -quit)"
+          test -n "$SOURCE"
+          mkdir -p output
+          python3 scripts/make-wr840n-tftp-recovery.py "$SOURCE" output/tp_recovery.bin | tee output/BUILD-INFO.txt
+          sha256sum output/tp_recovery.bin | tee output/SHA256SUMS
+
+      - name: Upload TFTP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr840n-es-v6-20-tftp-recovery
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create or replace TFTP Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release delete wr840n-es-v6.20-tftp-recovery --repo "$GITHUB_REPOSITORY" --yes || true
+          gh release create wr840n-es-v6.20-tftp-recovery output/tp_recovery.bin output/SHA256SUMS output/BUILD-INFO.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title 'TL-WR840N ES V6.20 TFTP recovery' \
+            --notes 'TFTP recovery image generated from the existing v6.2 factory artifact with OpenWrt pad-extra 64 KiB. Use a wired Ethernet connection; Wi-Fi recovery is not supported.' \
+            --target "$GITHUB_SHA"
