@@ -1,0 +1,114 @@
+name: WR840N ES V6.20 community OpenWrt 21.02 with opkg
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publicar como pre-release experimental'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  SOURCE_REPO: https://github.com/sergoops/openwrt_tl_wr840n_v6.x.git
+  SOURCE_COMMIT: fd4ac9cb1a7f01858c7cab326472a0decf05c78e
+  PACKAGES_COMMIT: 2219ac4fd
+  LUCI_COMMIT: e4c46338b1
+  ROUTING_COMMIT: a9e4310
+  TELEPHONY_COMMIT: 920fbc5
+
+jobs:
+  build-validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout OpenWrt-Lite
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync unzip zlib1g-dev file wget ccache
+
+      - name: Checkout pinned community OpenWrt source
+        run: |
+          set -euo pipefail
+          git clone "$SOURCE_REPO" openwrt
+          git -C openwrt checkout --detach "$SOURCE_COMMIT"
+          test "$(git -C openwrt rev-parse HEAD)" = "$SOURCE_COMMIT"
+
+      - name: Checkout pinned feeds
+        run: |
+          set -euo pipefail
+          cat > openwrt/feeds.conf <<EOF
+          src-git-full packages https://git.openwrt.org/feed/packages.git^$PACKAGES_COMMIT
+          src-git-full luci https://git.openwrt.org/project/luci.git^$LUCI_COMMIT
+          src-git-full routing https://git.openwrt.org/feed/routing.git^$ROUTING_COMMIT
+          src-git-full telephony https://git.openwrt.org/feed/telephony.git^$TELEPHONY_COMMIT
+          EOF
+          ./openwrt/scripts/feeds update -a
+          ./openwrt/scripts/feeds install -a
+
+      - name: Configure same optimized image with opkg
+        working-directory: openwrt
+        run: |
+          set -euo pipefail
+          cp custom_config .config
+          sed -i 's/^# CONFIG_PACKAGE_opkg is not set$/CONFIG_PACKAGE_opkg=y/' .config
+          sed -i 's/^CONFIG_PACKAGE_luci-app-upnp=y$/# CONFIG_PACKAGE_luci-app-upnp is not set/' .config
+          sed -i 's/^CONFIG_PACKAGE_luci-i18n-upnp-en=y$/# CONFIG_PACKAGE_luci-i18n-upnp-en is not set/' .config
+          sed -i 's/^CONFIG_PACKAGE_miniupnpd=y$/# CONFIG_PACKAGE_miniupnpd is not set/' .config
+          make defconfig
+          grep -q '^CONFIG_PACKAGE_opkg=y$' .config
+          ! grep -q '^CONFIG_PACKAGE_luci-app-upnp=y$' .config
+          ! grep -q '^CONFIG_PACKAGE_miniupnpd=y$' .config
+          grep -q '^CONFIG_TARGET_PROFILE="DEVICE_tplink_tl-wr840n-v6"$' .config
+
+      - name: Build pinned community image
+        working-directory: openwrt
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: make -j"$(nproc)" BUILD_LOG=1
+
+      - name: Validate and package only TFTP
+        run: |
+          set -euo pipefail
+          TFTP="$(find openwrt/bin/targets/ramips/mt76x8 -maxdepth 1 -type f -name '*tftp-recovery.bin' -print -quit)"
+          test -n "$TFTP"
+          mkdir -p release
+          cp "$TFTP" release/tp_recovery.bin
+          python3 scripts/validate-wr840n-community-tftp.py release/tp_recovery.bin | tee release/VALIDATION.txt
+          grep -q '^CONFIG_PACKAGE_opkg=y$' openwrt/.config
+          grep -q 'opkg' openwrt/bin/targets/ramips/mt76x8/*.manifest
+          sha256sum release/tp_recovery.bin > release/SHA256SUMS
+          {
+            echo 'TP-Link TL-WR840N(ES) Ver 6.20 — community OpenWrt 21.02 with opkg';
+            echo "Source commit: $SOURCE_COMMIT";
+            echo 'opkg enabled; UPnP removed to remain within 4 MiB.';
+            echo 'Only tp_recovery.bin is distributed.';
+            echo 'Community firmware; ES physical compatibility remains unverified.';
+          } > release/BUILD-INFO.txt
+
+      - name: Upload validated TFTP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr840n-es-v6-20-community-openwrt-21.02-opkg-tftp
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish pre-release when explicitly requested
+        if: ${{ inputs.publish == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release delete wr840n-es-v6.20-community-openwrt-21.02-opkg --repo "$GITHUB_REPOSITORY" --yes || true
+          gh release create wr840n-es-v6.20-community-openwrt-21.02-opkg release/tp_recovery.bin release/SHA256SUMS release/BUILD-INFO.txt release/VALIDATION.txt \
+            --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title 'TL-WR840N ES V6.20 community OpenWrt 21.02 with opkg' \
+            --notes 'Rebuilt from pinned community source with opkg enabled and UPnP removed to fit 4 MiB flash. Not officially supported or physically validated on the ES unit.' \
+            --target "$GITHUB_SHA"
