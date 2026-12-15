@@ -5,8 +5,8 @@ import hashlib
 import struct
 import sys
 
-if len(sys.argv) != 2:
-    raise SystemExit(f"usage: {sys.argv[0]} TFTP_IMAGE")
+if len(sys.argv) not in (2, 3):
+    raise SystemExit(f"usage: {sys.argv[0]} TFTP_IMAGE [opkg-no-upnp]")
 
 path = Path(sys.argv[1])
 data = path.read_bytes()
@@ -47,5 +47,8 @@ print(f"file={path}")
 print(f"tftp_size={len(data)} payload_size={payload_size} fw_length=0x{fw_length:x}")
 print(f"sha256={hashlib.sha256(data).hexdigest()}")
 print("header=version3 HWID=0x08400006 HWREV=0x1 HWREVADD=0x7")
-print("features=LuCI firewall PPPoE UPnP community-optimized-OpenWrt-21.02")
+if len(sys.argv) == 3 and sys.argv[2] == "opkg-no-upnp":
+    print("features=LuCI firewall PPPoE Wi-Fi DHCP SSH opkg; UPnP removed")
+else:
+    print("features=LuCI firewall PPPoE UPnP community-optimized-OpenWrt-21.02")
 print("status=SIZE_HEADER_PREFIX_CHECKS_PASSED; PHYSICAL_ES_COMPATIBILITY_UNVERIFIED")

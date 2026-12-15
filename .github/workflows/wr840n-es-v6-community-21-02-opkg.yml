@@ -80,7 +80,7 @@ jobs:
           test -n "$TFTP"
           mkdir -p release
           cp "$TFTP" release/tp_recovery.bin
-          python3 scripts/validate-wr840n-community-tftp.py release/tp_recovery.bin | tee release/VALIDATION.txt
+          python3 scripts/validate-wr840n-community-tftp.py release/tp_recovery.bin opkg-no-upnp | tee release/VALIDATION.txt
           grep -q '^CONFIG_PACKAGE_opkg=y$' openwrt/.config
           grep -q 'opkg' openwrt/bin/targets/ramips/mt76x8/*.manifest
           sha256sum release/tp_recovery.bin > release/SHA256SUMS
